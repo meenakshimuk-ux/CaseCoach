@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseCoach - AI Case Interview Simulator</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body class="index-page">
+  <nav>
+    <div class="container">
+      <div class="nav-content">
+        <div>
+          <div class="logo">CaseCoach</div>
+          <div class="tagline">Practice McKinsey-style cases with an AI interviewer</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="hero">
+      <h1>CaseCoach</h1>
+      <p class="tagline">Practice McKinsey-style cases with an AI interviewer</p>
+    </div>
+
+    <div class="intro-section">
+      <h3>Choose Your Case</h3>
+      <p>Select a case type below to begin your practice session</p>
+    </div>
+
+    <div class="case-grid" id="caseGrid">
+      <!-- Inline case cards as fallback -->
+      <div class="case-card">
+        <h3>RetailCo margin decline</h3>
+        <p class="description">A company's profits are declining. Find out why.</p>
+        <div class="difficulty-section">
+          <span class="badge badge-difficulty badge-beginner">Beginner</span>
+        </div>
+        <button class="btn btn-primary" onclick="startCase('profitability')">Start case</button>
+      </div>
+      <div class="case-card">
+        <h3>TechCo expansion to Brazil</h3>
+        <p class="description">Should our client enter a new market?</p>
+        <div class="difficulty-section">
+          <span class="badge badge-difficulty badge-intermediate">Intermediate</span>
+        </div>
+        <button class="btn btn-primary" onclick="startCase('marketEntry')">Start case</button>
+      </div>
+      <div class="case-card">
+        <h3>Electric scooter market in NYC</h3>
+        <p class="description">Estimate the size of an unusual market.</p>
+        <div class="difficulty-section">
+          <span class="badge badge-difficulty badge-beginner">Beginner</span>
+        </div>
+        <button class="btn btn-primary" onclick="startCase('marketSizing')">Start case</button>
+      </div>
+      <div class="case-card">
+        <h3>Global Foods acquisition of FreshMeals</h3>
+        <p class="description">Should our client acquire this company?</p>
+        <div class="difficulty-section">
+          <span class="badge badge-difficulty badge-advanced">Advanced</span>
+        </div>
+        <button class="btn btn-primary" onclick="startCase('ma')">Start case</button>
+      </div>
+      <div class="case-card">
+        <h3>AutoParts manufacturing bottleneck</h3>
+        <p class="description">A factory's output has dropped 20%. Fix it.</p>
+        <div class="difficulty-section">
+          <span class="badge badge-difficulty badge-intermediate">Intermediate</span>
+        </div>
+        <button class="btn btn-primary" onclick="startCase('operations')">Start case</button>
+      </div>
+      <div class="case-card">
+        <h3>CloudTech software pricing strategy</h3>
+        <p class="description">How should our client price their new product?</p>
+        <div class="difficulty-section">
+          <span class="badge badge-difficulty badge-advanced">Advanced</span>
+        </div>
+        <button class="btn btn-primary" onclick="startCase('pricing')">Start case</button>
+      </div>
+    </div>
+
+    <div class="how-it-works">
+      <h2>How it works</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-number">1</div>
+          <h3>Choose a case type</h3>
+          <p>Select from 6 consulting case types covering the full MBB interview landscape</p>
+        </div>
+        <div class="step">
+          <div class="step-number">2</div>
+          <h3>Read the client brief</h3>
+          <p>Get a realistic business scenario with clear objectives and constraints</p>
+        </div>
+        <div class="step">
+          <div class="step-number">3</div>
+          <h3>Respond to the AI interviewer</h3>
+          <p>Engage in a structured 4-turn conversation with real-time feedback</p>
+        </div>
+        <div class="step">
+          <div class="step-number">4</div>
+          <h3>Get a scored debrief</h3>
+          <p>Receive specific improvement tips and performance analysis</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Start case function - go directly to interview
+    function startCase(caseType) {
+      console.log('Starting case:', caseType);
+      window.location.href = `./interview.html?type=${caseType}`;
+    }
+    
+    // Make function global
+    window.startCase = startCase;
+    
+    // Add event listeners to all buttons
+    document.addEventListener('DOMContentLoaded', function() {
+      const buttons = document.querySelectorAll('button[onclick^="startCase"]');
+      buttons.forEach(button => {
+        const caseType = button.getAttribute('onclick').match(/startCase\('([^']+)'\)/)[1];
+        button.addEventListener('click', function(e) {
+          e.preventDefault();
+          startCase(caseType);
+        });
+        // Remove onclick to avoid conflicts
+        button.removeAttribute('onclick');
+      });
+    });
+  </script>
+</body>
+</html>

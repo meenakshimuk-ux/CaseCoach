@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseCoach - Debrief</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body class="debrief-page">
+  <div class="debrief-container">
+    <div class="debrief-header">
+      <h1>Case complete</h1>
+      <div class="case-info">
+        <span class="badge" id="caseBadge"></span>
+        <span id="caseTitle"></span>
+      </div>
+      <div class="overall-score" id="overallScore">0</div>
+      <div class="performance-label" id="performanceLabel"></div>
+    </div>
+
+    <div class="score-breakdown">
+      <h2>Score breakdown</h2>
+      <div class="score-category">
+        <div class="category-label">
+          <span>Framework & structure</span>
+          <span class="category-score" id="frameworkScore">0</span>
+        </div>
+        <div class="score-progress">
+          <div class="score-fill" id="frameworkBar" style="width: 0%"></div>
+        </div>
+      </div>
+      <div class="score-category">
+        <div class="category-label">
+          <span>Hypothesis-driven thinking</span>
+          <span class="category-score" id="hypothesisScore">0</span>
+        </div>
+        <div class="score-progress">
+          <div class="score-fill" id="hypothesisBar" style="width: 0%"></div>
+        </div>
+      </div>
+      <div class="score-category">
+        <div class="category-label">
+          <span>Data interpretation</span>
+          <span class="category-score" id="dataScore">0</span>
+        </div>
+        <div class="score-progress">
+          <div class="score-fill" id="dataBar" style="width: 0%"></div>
+        </div>
+      </div>
+      <div class="score-category">
+        <div class="category-label">
+          <span>Communication & synthesis</span>
+          <span class="category-score" id="communicationScore">0</span>
+        </div>
+        <div class="score-progress">
+          <div class="score-fill" id="communicationBar" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="turn-review">
+      <h2>Turn-by-turn review</h2>
+      <div id="turnReviewContainer">
+        <!-- Turn reviews will be populated here -->
+      </div>
+    </div>
+
+    <div class="action-buttons">
+      <button class="btn" onclick="window.location.href='./index.html'">Try another case</button>
+      <button class="btn btn-primary" id="copyBtn">Copy debrief to clipboard</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { CASES } from './js/cases.js';
+    
+    // Load session data
+    const sessionData = JSON.parse(sessionStorage.getItem('interviewSession') || '{}');
+    
+    if (!sessionData.turns || sessionData.turns.length === 0) {
+      window.location.href = './index.html';
+      exit;
+    }
+    
+    // Initialize page
+    function initializePage() {
+      // Set case information
+      const caseData = CASES[sessionData.caseType];
+      document.getElementById('caseBadge').textContent = caseData.badge;
+      document.getElementById('caseBadge').className = `badge badge-${caseData.badgeColor}`;
+      document.getElementById('caseTitle').textContent = caseData.title;
+      
+      // Calculate scores
+      const scores = calculateScores();
+      
+      // Display overall score
+      displayOverallScore(scores.overall);
+      
+      // Display score breakdown
+      displayScoreBreakdown(scores);
+      
+      // Display turn reviews
+      displayTurnReviews();
+      
+      // Setup copy button
+      setupCopyButton();
+    }
+    
+    // Calculate scores
+    function calculateScores() {
+      const turns = sessionData.turns;
+      let totalStructure = 0;
+      let totalHypothesis = 0;
+      let totalCommunication = 0;
+      
+      turns.forEach(turn => {
+        totalStructure += turn.scores.structure;
+        totalHypothesis += turn.scores.hypothesis;
+        totalCommunication += turn.scores.communication;
+      });
+      
+      const avgStructure = Math.round(totalStructure / turns.length);
+      const avgHypothesis = Math.round(totalHypothesis / turns.length);
+      const avgCommunication = Math.round(totalCommunication / turns.length);
+      
+      // Calculate data interpretation score (based on turn 3 performance)
+      const dataScore = turns.length >= 3 ? turns[2].scores.structure : avgStructure;
+      
+      // Calculate overall score (weighted average)
+      const overall = Math.round(
+        avgStructure * 0.3 + 
+        avgHypothesis * 0.3 + 
+        dataScore * 0.2 + 
+        avgCommunication * 0.2
+      );
+      
+      return {
+        overall,
+        framework: avgStructure,
+        hypothesis: avgHypothesis,
+        data: dataScore,
+        communication: avgCommunication
+      };
+    }
+    
+    // Display overall score
+    function displayOverallScore(score) {
+      document.getElementById('overallScore').textContent = score;
+      
+      const labelElement = document.getElementById('performanceLabel');
+      let label, labelClass;
+      
+      if (score >= 90) {
+        label = 'Offer-ready';
+        labelClass = 'label-offer-ready';
+      } else if (score >= 75) {
+        label = 'Strong candidate';
+        labelClass = 'label-strong';
+      } else if (score >= 60) {
+        label = 'Developing';
+        labelClass = 'label-developing';
+      } else {
+        label = 'Needs practice';
+        labelClass = 'label-practice';
+      }
+      
+      labelElement.textContent = label;
+      labelElement.className = `performance-label ${labelClass}`;
+    }
+    
+    // Display score breakdown
+    function displayScoreBreakdown(scores) {
+      // Update scores
+      document.getElementById('frameworkScore').textContent = scores.framework;
+      document.getElementById('hypothesisScore').textContent = scores.hypothesis;
+      document.getElementById('dataScore').textContent = scores.data;
+      document.getElementById('communicationScore').textContent = scores.communication;
+      
+      // Animate bars
+      setTimeout(() => {
+        document.getElementById('frameworkBar').style.width = `${scores.framework}%`;
+        document.getElementById('hypothesisBar').style.width = `${scores.hypothesis}%`;
+        document.getElementById('dataBar').style.width = `${scores.data}%`;
+        document.getElementById('communicationBar').style.width = `${scores.communication}%`;
+      }, 100);
+    }
+    
+    // Display turn reviews
+    function displayTurnReviews() {
+      const container = document.getElementById('turnReviewContainer');
+      
+      sessionData.turns.forEach((turn, index) => {
+        const turnDiv = document.createElement('div');
+        turnDiv.className = 'turn-item';
+        
+        turnDiv.innerHTML = `
+          <div class="turn-header">
+            <span class="turn-number">Turn ${turn.turnNumber}</span>
+            <span class="badge badge-difficulty badge-beginner">${turn.scores.oneliner || 'Completed'}</span>
+          </div>
+          <div class="user-response collapsed" onclick="toggleResponse(this)">
+            ${turn.userMessage}
+          </div>
+          <div class="ai-feedback">
+            ${generateFeedback(turn, index)}
+          </div>
+        `;
+        
+        container.appendChild(turnDiv);
+      });
+    }
+    
+    // Generate AI feedback for each turn
+    function generateFeedback(turn, turnIndex) {
+      const scores = turn.scores;
+      let feedback = '';
+      
+      // Generate specific feedback based on turn and scores
+      if (turnIndex === 0) {
+        // Opening turn
+        if (scores.structure >= 80) {
+          feedback += `
+            <div class="feedback-callout callout-good">
+              <strong>What was done well:</strong> You provided a clear, structured approach to the case with a logical framework.
+            </div>
+          `;
+        } else {
+          feedback += `
+            <div class="feedback-callout callout-improve">
+              <strong>What to improve:</strong> Start with a clearer framework. Structure your approach before diving into specifics.
+            </div>
+          `;
+        }
+        
+        if (scores.hypothesis >= 70) {
+          feedback += `
+            <div class="feedback-callout callout-good">
+              <strong>Good hypothesis:</strong> You identified key drivers and showed hypothesis-driven thinking.
+            </div>
+          `;
+        } else {
+          feedback += `
+            <div class="feedback-callout callout-improve">
+              <strong>Develop hypotheses:</strong> Form clear hypotheses about what might be causing the issue.
+            </div>
+          `;
+        }
+      } else if (turnIndex === 1) {
+        // Deep dive turn
+        if (scores.structure >= 75) {
+          feedback += `
+            <div class="feedback-callout callout-good">
+              <strong>Strong analysis:</strong> You effectively broke down the problem and explored the most relevant areas.
+            </div>
+          `;
+        } else {
+          feedback += `
+            <div class="feedback-callout callout-improve">
+              <strong>Be more systematic:</strong> Use a more structured approach to analyze each component of your framework.
+            </div>
+          `;
+        }
+      } else if (turnIndex === 2) {
+        // Data interpretation turn
+        if (scores.structure >= 80) {
+          feedback += `
+            <div class="feedback-callout callout-good">
+              <strong>Excellent data interpretation:</strong> You correctly identified what the data means and its implications.
+            </div>
+          `;
+        } else {
+          feedback += `
+            <div class="feedback-callout callout-improve">
+              <strong>Data interpretation:</strong> Focus on what the data tells you and what business implications follow.
+            </div>
+          `;
+        }
+      } else if (turnIndex === 3) {
+        // Recommendation turn
+        if (scores.communication >= 80) {
+          feedback += `
+            <div class="feedback-callout callout-good">
+              <strong>Clear recommendation:</strong> You provided a well-structured, actionable recommendation.
+            </div>
+          `;
+        } else {
+          feedback += `
+            <div class="feedback-callout callout-improve">
+              <strong>Strengthen recommendations:</strong> Make your recommendations more specific and actionable.
+            </div>
+          `;
+        }
+      }
+      
+      return feedback;
+    }
+    
+    // Toggle user response expansion
+    window.toggleResponse = function(element) {
+      element.classList.toggle('collapsed');
+    };
+    
+    // Setup copy button
+    function setupCopyButton() {
+      document.getElementById('copyBtn').addEventListener('click', async () => {
+        const debriefText = generateDebriefText();
+        
+        try {
+          await navigator.clipboard.writeText(debriefText);
+          
+          // Show success feedback
+          const btn = document.getElementById('copyBtn');
+          const originalText = btn.textContent;
+          btn.textContent = 'Copied!';
+          btn.style.background = '#1D9E75';
+          
+          setTimeout(() => {
+            btn.textContent = originalText;
+            btn.style.background = '';
+          }, 2000);
+        } catch (err) {
+          console.error('Failed to copy:', err);
+        }
+      });
+    }
+    
+    // Generate debrief text for copying
+    function generateDebriefText() {
+      const scores = calculateScores();
+      let text = `CASECOACH DEBRIEF\n`;
+      text += `==================\n\n`;
+      text += `Case: ${sessionData.caseTitle}\n`;
+      text += `Type: ${sessionData.caseBadge}\n\n`;
+      text += `OVERALL SCORE: ${scores.overall}/100\n`;
+      
+      // Performance label
+      let performance = '';
+      if (scores.overall >= 90) performance = 'Offer-ready';
+      else if (scores.overall >= 75) performance = 'Strong candidate';
+      else if (scores.overall >= 60) performance = 'Developing';
+      else performance = 'Needs practice';
+      
+      text += `Performance: ${performance}\n\n`;
+      
+      text += `SCORE BREAKDOWN:\n`;
+      text += `Framework & structure: ${scores.framework}/100\n`;
+      text += `Hypothesis-driven thinking: ${scores.hypothesis}/100\n`;
+      text += `Data interpretation: ${scores.data}/100\n`;
+      text += `Communication & synthesis: ${scores.communication}/100\n\n`;
+      
+      text += `TURN-BY-TURN REVIEW:\n`;
+      text += `==================\n\n`;
+      
+      sessionData.turns.forEach((turn, index) => {
+        text += `Turn ${turn.turnNumber}:\n`;
+        text += `Your response: "${turn.userMessage}"\n`;
+        text += `Scores: Structure ${turn.scores.structure}, Hypothesis ${turn.scores.hypothesis}, Communication ${turn.scores.communication}\n`;
+        text += `Quick feedback: ${turn.scores.oneliner || 'Completed'}\n\n`;
+      });
+      
+      return text;
+    }
+    
+    // Initialize the page
+    initializePage();
+  </script>
+</body>
+</html>

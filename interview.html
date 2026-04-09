@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseCoach Interview</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body class="interview-page">
+  <div class="sidebar">
+    <div class="case-brief">
+      <h2>CASE BRIEF</h2>
+      <div class="badge" id="caseBadge"></div>
+      <h3 id="caseTitle"></h3>
+      <p class="brief-text" id="caseBrief"></p>
+      
+      <div class="progress-indicator">
+        <h3>Progress</h3>
+        <div class="progress-dots" id="progressDots">
+          <div class="dot todo">1</div>
+          <div class="dot todo">2</div>
+          <div class="dot todo">3</div>
+          <div class="dot todo">4</div>
+        </div>
+      </div>
+      
+      <div class="hint-box" id="hintBox" style="display: none;">
+        <h4>Interviewer hint</h4>
+        <p id="hintText">Focus on being structured and hypothesis-driven. Start with a clear framework before diving into details.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="chat-container" id="chatContainer">
+      <!-- Chat messages will be populated here -->
+    </div>
+
+    <div class="typing-indicator" id="typingIndicator">
+      <span>Interviewer is typing</span>
+      <div class="typing-dots">
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+    </div>
+
+    <div class="input-section">
+      <div class="input-group">
+        <textarea id="userInput" placeholder="Your response to the interviewer..." disabled></textarea>
+        <button class="btn btn-primary" id="sendBtn" disabled>Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Case data and mock responses
+    const CASES = {
+      profitability: {
+        type: "profitability",
+        title: "RetailCo margin decline",
+        badge: "Profitability",
+        badgeColor: "teal",
+        difficulty: "Beginner",
+        brief: "Your client is RetailCo, a mid-size apparel retailer operating 240 stores across India. Over the past 3 years their operating margin has declined from 18% to 11% despite flat revenue. The CEO wants to understand the root cause and a path to recovery.",
+        responses: [
+          "Thanks for joining me today. I'd like you to help me with a challenge facing RetailCo, a mid-size apparel retailer in India. Over the past 3 years, their operating margin has declined from 18% to 11% despite flat revenue. The CEO is concerned and wants to understand the root cause and a path to recovery. How would you approach this problem?",
+          "That's a good framework. I like that you're thinking about both revenue and costs. Let's focus on the cost side first since margins are declining while revenue is flat. What specific cost components would you want to analyze, and what data would you need?",
+          "Great question. Let me share some data: COGS as a percentage of revenue has increased from 54% to 63% over the past 3 years. Meanwhile, SG&A as a percentage of revenue has remained relatively stable at around 25%. What does this tell you about the root cause?",
+          "Based on your analysis, what would be your top 3 recommendations to the CEO to restore the margin to previous levels?"
+        ]
+      },
+      marketEntry: {
+        type: "marketEntry",
+        title: "TechCo expansion to Brazil",
+        badge: "Market Entry",
+        badgeColor: "blue",
+        difficulty: "Intermediate",
+        brief: "TechCo, a leading SaaS provider of project management tools, is considering entering the Brazilian market. Their current markets are North America and Europe, where they have 15% market share. Brazil represents a $2B market opportunity but has unique regulatory and competitive challenges.",
+        responses: [
+          "Welcome! I'm glad you could join me. TechCo, a leading SaaS provider of project management tools, is considering entering the Brazilian market. They currently operate in North America and Europe with 15% market share. Brazil represents a $2B market opportunity but has unique challenges. How would you approach helping them decide whether to enter?",
+          "Interesting framework. You mentioned market attractiveness first - what specific factors would make the Brazilian market attractive or unattractive for TechCo's particular product?",
+          "Let me give you some data: Brazil has 3 major local competitors with 60% combined market share. Average revenue per customer is 40% lower than in TechCo's current markets, but the market is growing at 15% annually compared to 5% in mature markets. How does this impact your analysis?",
+          "Based on everything we've discussed, what's your final recommendation to the TechCo board - should they enter Brazil, and if so, what approach should they take?"
+        ]
+      },
+      marketSizing: {
+        type: "marketSizing",
+        title: "Electric scooter market in NYC",
+        badge: "Market Sizing",
+        badgeColor: "purple",
+        difficulty: "Beginner",
+        brief: "A venture capital firm is considering investing in an electric scooter sharing startup focused on New York City. They need to understand the market size to evaluate the investment opportunity. You need to estimate the annual revenue potential for e-scooter sharing in NYC.",
+        responses: [
+          "Hi there! Thanks for coming in. A venture capital firm is considering investing in an electric scooter sharing startup focused on New York City. They need to understand the market size to evaluate the investment opportunity. How would you approach estimating the annual revenue potential for e-scooter sharing in NYC?",
+          "Good start on the demand-side approach. What assumptions would you make about user behavior and pricing? And how would you think about the supply-side constraints?",
+          "Let me give you some parameters: NYC has 8.3 million residents, but only 30% are likely to use scooters regularly. Average trips per user would be 2 per week at $3 per trip. The startup expects to capture 20% of the market. What's your estimate?",
+          "Based on your calculation, what's your final estimate for the annual revenue potential? And what factors would make you adjust this number up or down?"
+        ]
+      },
+      ma: {
+        type: "ma",
+        title: "Global Foods acquisition of FreshMeals",
+        badge: "M&A / Due Diligence",
+        badgeColor: "orange",
+        difficulty: "Advanced",
+        brief: "Global Foods, a $10B food conglomerate, is considering acquiring FreshMeals, a direct-to-consumer meal kit company for $800M. FreshMeals has been growing 40% annually but is not yet profitable. Global Foods wants to determine if this acquisition makes strategic and financial sense.",
+        responses: [
+          "Welcome! Global Foods, a $10B food conglomerate, is considering acquiring FreshMeals, a direct-to-consumer meal kit company for $800M. FreshMeals has been growing 40% annually but is not yet profitable. How would you approach evaluating whether this acquisition makes sense?",
+          "That's a comprehensive framework. Let's focus on the financial aspects first. What specific metrics would you want to analyze to determine if the $800M valuation is reasonable?",
+          "Here's some data: FreshMeals has $200M revenue, 30% gross margins, and -$50M EBITDA. Their customer acquisition cost is $150 with LTV of $600. The market comps are trading at 4x revenue. How does this impact your view of the valuation?",
+          "Based on your analysis, what's your recommendation to the Global Foods CEO - should they proceed with the acquisition at $800M?"
+        ]
+      },
+      operations: {
+        type: "operations",
+        title: "AutoParts manufacturing bottleneck",
+        badge: "Operations",
+        badgeColor: "red",
+        difficulty: "Intermediate",
+        brief: "AutoParts Inc., a manufacturer of automotive components, has seen production output drop 20% over the past 6 months despite having the same equipment and workforce. The plant manager needs to identify the root cause and restore production levels.",
+        responses: [
+          "Hi! Thanks for joining me. AutoParts Inc., a manufacturer of automotive components, has seen production output drop 20% over the past 6 months despite having the same equipment and workforce. The plant manager needs to identify the root cause and restore production levels. How would you approach this problem?",
+          "Good breakdown of potential causes. Let's focus on the equipment performance first. What specific metrics would you want to analyze to understand if the equipment is the issue?",
+          "Here's what we know: Machine downtime has increased from 5% to 15%, and defect rates are up from 2% to 8%. The average changeover time between products has increased by 30 minutes. What do these data points suggest to you?",
+          "Based on your analysis, what are your top 3 recommendations to restore production levels to previous targets?"
+        ]
+      },
+      pricing: {
+        type: "pricing",
+        title: "CloudTech software pricing strategy",
+        badge: "Pricing Strategy",
+        badgeColor: "indigo",
+        difficulty: "Advanced",
+        brief: "CloudTech Inc. is launching a new AI-powered analytics platform for enterprise customers. They need to determine the optimal pricing strategy - whether to use per-user licensing, usage-based pricing, or a hybrid model. The platform cost $5M to develop and has strong competitive differentiation.",
+        responses: [
+          "Welcome! CloudTech Inc. is launching a new AI-powered analytics platform for enterprise customers. They need to determine the optimal pricing strategy - whether to use per-user licensing, usage-based pricing, or a hybrid model. The platform cost $5M to develop. How would you approach this pricing decision?",
+          "That's a good framework. Let's dive deeper into customer segmentation. What different types of enterprise customers do you think would value this platform differently?",
+          "Let me share some market insights: Competitors charge $100/user/month for similar platforms, but your product delivers 2x the processing speed. Enterprise customers report $500K annual value from similar tools. How does this inform your pricing strategy?",
+          "Based on everything we've discussed, what's your final pricing recommendation and the rationale behind your chosen model?"
+        ]
+      }
+    };
+
+    // Interview state
+    let currentTurn = 1;
+    let caseData = null;
+    let sessionData = {
+      turns: []
+    };
+
+    // Initialize page
+    function initializePage() {
+      // Get case type from URL
+      const urlParams = new URLSearchParams(window.location.search);
+      const caseType = urlParams.get('type');
+      
+      if (!caseType || !CASES[caseType]) {
+        window.location.href = './index.html';
+        return;
+      }
+      
+      caseData = CASES[caseType];
+      
+      // Set case information
+      document.getElementById('caseBadge').textContent = caseData.badge;
+      document.getElementById('caseBadge').className = `badge badge-${caseData.badgeColor}`;
+      document.getElementById('caseTitle').textContent = caseData.title;
+      document.getElementById('caseBrief').textContent = caseData.brief;
+      
+      // Initialize session data
+      sessionData = {
+        caseType: caseType,
+        caseTitle: caseData.title,
+        caseBadge: caseData.badge,
+        turns: []
+      };
+      
+      // Start the interview
+      startInterview();
+    }
+    
+    // Update progress dots
+    function updateProgress() {
+      const dots = document.querySelectorAll('.progress-dots .dot');
+      dots.forEach((dot, index) => {
+        dot.className = 'dot';
+        if (index < currentTurn - 1) {
+          dot.classList.add('completed');
+        } else if (index === currentTurn - 1) {
+          dot.classList.add('active');
+        } else {
+          dot.classList.add('todo');
+        }
+        dot.textContent = index + 1;
+      });
+    }
+    
+    // Add message to chat
+    function addMessage(role, content, scoreData = null) {
+      const chatContainer = document.getElementById('chatContainer');
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `chat-message ${role}`;
+      
+      const avatar = document.createElement('div');
+      avatar.className = `avatar ${role}`;
+      avatar.textContent = role === 'interviewer' ? 'AI' : 'You';
+      
+      const bubble = document.createElement('div');
+      bubble.className = `message-bubble ${role}`;
+      
+      if (role === 'interviewer') {
+        bubble.innerHTML = marked.parse(content);
+      } else {
+        bubble.textContent = content;
+        
+        // Add feedback section if score data exists
+        if (scoreData) {
+          const feedbackSection = document.createElement('div');
+          feedbackSection.className = 'feedback-section';
+          feedbackSection.innerHTML = `
+            <div class="feedback-title">Live feedback - this response</div>
+            <div class="score-bar">
+              <div class="score-label">
+                <span>Structure</span>
+                <span>${scoreData.structure}</span>
+              </div>
+              <div class="score-progress">
+                <div class="score-fill" style="width: 0%" data-score="structure"></div>
+              </div>
+            </div>
+            <div class="score-bar">
+              <div class="score-label">
+                <span>Hypothesis</span>
+                <span>${scoreData.hypothesis}</span>
+              </div>
+              <div class="score-progress">
+                <div class="score-fill" style="width: 0%" data-score="hypothesis"></div>
+              </div>
+            </div>
+            <div class="score-bar">
+              <div class="score-label">
+                <span>Communication</span>
+                <span>${scoreData.communication}</span>
+              </div>
+              <div class="score-progress">
+                <div class="score-fill" style="width: 0%" data-score="communication"></div>
+              </div>
+            </div>
+          `;
+          bubble.appendChild(feedbackSection);
+          
+          // Animate score bars
+          setTimeout(() => {
+            feedbackSection.querySelectorAll('.score-fill').forEach(bar => {
+              const score = scoreData[bar.dataset.score];
+              bar.style.width = `${score}%`;
+            });
+          }, 100);
+        }
+      }
+      
+      messageDiv.appendChild(avatar);
+      messageDiv.appendChild(bubble);
+      chatContainer.appendChild(messageDiv);
+      
+      // Scroll to bottom
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+    
+    // Generate mock score based on response
+    function generateMockScore(userMessage) {
+      const length = userMessage.length;
+      let structure = 60;
+      let hypothesis = 60;
+      let communication = 60;
+      
+      // Basic scoring logic
+      if (length > 200) structure = Math.min(90, structure + 20);
+      if (length > 100) communication = Math.min(85, communication + 15);
+      
+      // Look for consulting terms
+      const consultingTerms = ['framework', 'hypothesis', 'analysis', 'revenue', 'costs', 'market', 'customers', 'data', 'recommendation'];
+      const termCount = consultingTerms.filter(term => userMessage.toLowerCase().includes(term)).length;
+      hypothesis = Math.min(95, hypothesis + termCount * 5);
+      
+      // Add randomness
+      structure += Math.floor(Math.random() * 10) - 5;
+      hypothesis += Math.floor(Math.random() * 10) - 5;
+      communication += Math.floor(Math.random() * 10) - 5;
+      
+      // Ensure bounds
+      structure = Math.max(40, Math.min(95, structure));
+      hypothesis = Math.max(40, Math.min(95, hypothesis));
+      communication = Math.max(40, Math.min(95, communication));
+      
+      return {
+        structure,
+        hypothesis,
+        communication,
+        oneliner: structure > 80 ? 'Strong response' : structure > 60 ? 'Good effort' : 'Needs structure'
+      };
+    }
+    
+    // Start interview
+    function startInterview() {
+      // Add first AI message
+      const firstMessage = caseData.responses[0];
+      addMessage('interviewer', firstMessage);
+      
+      // Enable input
+      document.getElementById('userInput').disabled = false;
+      document.getElementById('sendBtn').disabled = false;
+      document.getElementById('userInput').focus();
+      
+      // Update progress
+      currentTurn = 1;
+      updateProgress();
+    }
+    
+    // Handle user message
+    async function handleUserMessage() {
+      const userInput = document.getElementById('userInput');
+      const userMessage = userInput.value.trim();
+      
+      if (!userMessage) return;
+      
+      // Disable input
+      userInput.disabled = true;
+      document.getElementById('sendBtn').disabled = true;
+      
+      // Add user message with score
+      const scoreData = generateMockScore(userMessage);
+      addMessage('user', userMessage, scoreData);
+      
+      // Show hint after first response
+      if (currentTurn === 1) {
+        document.getElementById('hintBox').style.display = 'block';
+      }
+      
+      // Show typing indicator
+      document.getElementById('typingIndicator').classList.add('active');
+      
+      // Simulate AI thinking time
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      // Hide typing indicator
+      document.getElementById('typingIndicator').classList.remove('active');
+      
+      // Get AI response
+      const aiResponse = caseData.responses[currentTurn] || "Thank you for your insights. This concludes our interview.";
+      
+      // Save turn data
+      sessionData.turns.push({
+        turnNumber: currentTurn,
+        userMessage: userMessage,
+        aiMessage: aiResponse,
+        scores: scoreData
+      });
+      
+      // Add AI message
+      addMessage('interviewer', aiResponse);
+      
+      // Clear input
+      userInput.value = '';
+      
+      // Check if interview is complete
+      if (currentTurn >= 4) {
+        // Show "View debrief" button
+        setTimeout(() => {
+          const chatContainer = document.getElementById('chatContainer');
+          const debriefButton = document.createElement('div');
+          debriefButton.style.textAlign = 'center';
+          debriefButton.style.marginTop = '24px';
+          debriefButton.innerHTML = `<button class="btn btn-primary" onclick="viewDebrief()">View debrief</button>`;
+          chatContainer.appendChild(debriefButton);
+          
+          // Save session data
+          sessionStorage.setItem('interviewSession', JSON.stringify(sessionData));
+        }, 1000);
+      } else {
+        // Enable input for next turn
+        userInput.disabled = false;
+        document.getElementById('sendBtn').disabled = false;
+        userInput.focus();
+        currentTurn++;
+        updateProgress();
+      }
+    }
+    
+    // View debrief function
+    function viewDebrief() {
+      window.location.href = './debrief.html';
+    }
+    
+    // Event listeners
+    document.getElementById('sendBtn').addEventListener('click', handleUserMessage);
+    
+    document.getElementById('userInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleUserMessage();
+      }
+    });
+    
+    // Initialize when page loads
+    document.addEventListener('DOMContentLoaded', initializePage);
+    
+    // Make functions global
+    window.viewDebrief = viewDebrief;
+  </script>
+</body>
+</html>

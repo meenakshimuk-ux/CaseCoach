@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseCoach Interview</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body class="interview-page">
+  <div class="sidebar">
+    <div class="case-brief">
+      <h2>CASE BRIEF</h2>
+      <div class="badge" id="caseBadge"></div>
+      <h3 id="caseTitle"></h3>
+      <p class="brief-text" id="caseBrief"></p>
+      
+      <div class="progress-indicator">
+        <h3>Progress</h3>
+        <div class="progress-dots" id="progressDots">
+          <div class="dot completed">1</div>
+          <div class="dot active">2</div>
+          <div class="dot todo">3</div>
+          <div class="dot todo">4</div>
+        </div>
+      </div>
+      
+      <div class="hint-box" id="hintBox" style="display: none;">
+        <h4>Interviewer hint</h4>
+        <p id="hintText">Focus on being structured and hypothesis-driven. Start with a clear framework before diving into details.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="chat-container" id="chatContainer">
+      <!-- Chat messages will be populated here -->
+    </div>
+
+    <div class="typing-indicator" id="typingIndicator">
+      <span>Interviewer is typing</span>
+      <div class="typing-dots">
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+    </div>
+
+    <div class="input-section">
+      <div class="input-group">
+        <textarea id="userInput" placeholder="Your response to the interviewer..." disabled></textarea>
+        <button class="btn btn-primary" id="sendBtn" disabled>Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { CASES } from './js/cases.js';
+    
+    // Get case type from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const caseType = urlParams.get('type');
+    
+    if (!caseType || !CASES[caseType]) {
+      window.location.href = './index.html';
+      exit;
+    }
+    
+    const caseData = CASES[caseType];
+    let currentTurn = 1;
+    let sessionData = {
+      caseType: caseType,
+      caseTitle: caseData.title,
+      caseBadge: caseData.badge,
+      turns: []
+    };
+    
+    // Initialize page
+    function initializePage() {
+      // Set case information
+      document.getElementById('caseBadge').textContent = caseData.badge;
+      document.getElementById('caseBadge').className = `badge badge-${caseData.badgeColor}`;
+      document.getElementById('caseTitle').textContent = caseData.title;
+      document.getElementById('caseBrief').textContent = caseData.brief;
+      
+      // Start the interview
+      startInterview();
+    }
+    
+    // Update progress dots
+    function updateProgress() {
+      const dots = document.querySelectorAll('.progress-dots .dot');
+      dots.forEach((dot, index) => {
+        dot.className = 'dot';
+        if (index < currentTurn - 1) {
+          dot.classList.add('completed');
+        } else if (index === currentTurn - 1) {
+          dot.classList.add('active');
+        } else {
+          dot.classList.add('todo');
+        }
+        dot.textContent = index + 1;
+      });
+    }
+    
+    // Add message to chat
+    function addMessage(role, content, scoreData = null) {
+      const chatContainer = document.getElementById('chatContainer');
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `chat-message ${role}`;
+      
+      const avatar = document.createElement('div');
+      avatar.className = `avatar ${role}`;
+      avatar.textContent = role === 'interviewer' ? 'AI' : 'You';
+      
+      const bubble = document.createElement('div');
+      bubble.className = `message-bubble ${role}`;
+      
+      if (role === 'interviewer') {
+        bubble.innerHTML = marked.parse(content);
+      } else {
+        bubble.textContent = content;
+        
+        // Add feedback section if score data exists
+        if (scoreData) {
+          const feedbackSection = document.createElement('div');
+          feedbackSection.className = 'feedback-section';
+          feedbackSection.innerHTML = `
+            <div class="feedback-title">Live feedback - this response</div>
+            <div class="score-bar">
+              <div class="score-label">
+                <span>Structure</span>
+                <span>${scoreData.structure}</span>
+              </div>
+              <div class="score-progress">
+                <div class="score-fill" style="width: 0%" data-score="structure"></div>
+              </div>
+            </div>
+            <div class="score-bar">
+              <div class="score-label">
+                <span>Hypothesis</span>
+                <span>${scoreData.hypothesis}</span>
+              </div>
+              <div class="score-progress">
+                <div class="score-fill" style="width: 0%" data-score="hypothesis"></div>
+              </div>
+            </div>
+            <div class="score-bar">
+              <div class="score-label">
+                <span>Communication</span>
+                <span>${scoreData.communication}</span>
+              </div>
+              <div class="score-progress">
+                <div class="score-fill" style="width: 0%" data-score="communication"></div>
+              </div>
+            </div>
+          `;
+          bubble.appendChild(feedbackSection);
+          
+          // Animate score bars
+          setTimeout(() => {
+            feedbackSection.querySelectorAll('.score-fill').forEach(bar => {
+              const score = scoreData[bar.dataset.score];
+              bar.style.width = `${score}%`;
+            });
+          }, 100);
+        }
+      }
+      
+      messageDiv.appendChild(avatar);
+      messageDiv.appendChild(bubble);
+      chatContainer.appendChild(messageDiv);
+      
+      // Scroll to bottom
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+    
+    // Start interview
+    async function startInterview() {
+      conversationHistory = [];
+      
+      // Add system message
+      conversationHistory.push({
+        role: 'system',
+        content: caseData.systemPrompt
+      });
+      
+      // Get first AI message
+      const firstMessage = await callAI('interviewer', '');
+      addMessage('interviewer', firstMessage);
+      conversationHistory.push({
+        role: 'assistant',
+        content: firstMessage
+      });
+      
+      // Enable input
+      document.getElementById('userInput').disabled = false;
+      document.getElementById('sendBtn').disabled = false;
+      document.getElementById('userInput').focus();
+    }
+    
+    // Call AI
+    async function callAI(role, userMessage) {
+      const messages = [...conversationHistory];
+      if (userMessage) {
+        messages.push({
+          role: 'user',
+          content: userMessage
+        });
+      }
+      
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${GROQ_API_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: MODEL,
+            messages: messages,
+            max_tokens: 300,
+            temperature: 0.7
+          })
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        return data.choices[0].message.content;
+      } catch (error) {
+        console.error('AI call error:', error);
+        if (error.message.includes('401')) {
+          return 'Error: Invalid API key. Please check your Groq API key in the settings.';
+        } else if (error.message.includes('429')) {
+          return 'Error: Rate limit hit. Please wait a few seconds and try again.';
+        } else {
+          return 'Error: Connection failed. Please check your internet connection.';
+        }
+      }
+    }
+    
+    // Score user response
+    async function scoreResponse(userMessage, lastAIMessage) {
+      const scoringPrompt = `Score this consulting interview response on 3 dimensions from 0-100.
+Case context: ${caseData.title}. The interviewer asked: "${lastAIMessage}".
+The candidate responded: "${userMessage}".
+Return ONLY valid JSON, nothing else:
+{ structure: <int>, hypothesis: <int>, communication: <int>, oneliner: '<10 words of feedback>' }`;
+      
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${GROQ_API_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: MODEL,
+            messages: [
+              {
+                role: 'system',
+                content: 'You are an expert consulting interviewer scoring candidate responses. Always return valid JSON.'
+              },
+              {
+                role: 'user',
+                content: scoringPrompt
+              }
+            ],
+            max_tokens: 150,
+            temperature: 0.3
+          })
+        });
+        
+        if (!response.ok) {
+          throw new Error(`Scoring error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        const scoreText = data.choices[0].message.content;
+        
+        try {
+          return JSON.parse(scoreText);
+        } catch (parseError) {
+          console.error('Failed to parse score JSON:', parseError);
+          return { structure: 50, hypothesis: 50, communication: 50, oneliner: 'Average response' };
+        }
+      } catch (error) {
+        console.error('Scoring error:', error);
+        return { structure: 50, hypothesis: 50, communication: 50, oneliner: 'Scoring unavailable' };
+      }
+    }
+    
+    // Handle user message
+    async function handleUserMessage() {
+      const userInput = document.getElementById('userInput');
+      const userMessage = userInput.value.trim();
+      
+      if (!userMessage) return;
+      
+      // Disable input
+      userInput.disabled = true;
+      document.getElementById('sendBtn').disabled = true;
+      
+      // Add user message
+      addMessage('user', userMessage);
+      conversationHistory.push({
+        role: 'user',
+        content: userMessage
+      });
+      
+      // Show hint after first response
+      if (currentTurn === 1) {
+        document.getElementById('hintBox').style.display = 'block';
+      }
+      
+      // Get last AI message for scoring
+      const lastAIMessage = conversationHistory[conversationHistory.length - 2].content;
+      
+      // Show typing indicator
+      document.getElementById('typingIndicator').classList.add('active');
+      
+      // Score the response (parallel to AI call)
+      const scorePromise = scoreResponse(userMessage, lastAIMessage);
+      
+      // Get AI response
+      const aiResponse = await callAI('interviewer', userMessage);
+      
+      // Hide typing indicator
+      document.getElementById('typingIndicator').classList.remove('active');
+      
+      // Get score and add feedback
+      const scoreData = await scorePromise;
+      const userMessages = document.querySelectorAll('.chat-message.user');
+      const lastUserMessage = userMessages[userMessages.length - 1];
+      
+      // Update the last user message with score data
+      if (lastUserMessage && !lastUserMessage.querySelector('.feedback-section')) {
+        const bubble = lastUserMessage.querySelector('.message-bubble.user');
+        const feedbackSection = document.createElement('div');
+        feedbackSection.className = 'feedback-section';
+        feedbackSection.innerHTML = `
+          <div class="feedback-title">Live feedback - this response</div>
+          <div class="score-bar">
+            <div class="score-label">
+              <span>Structure</span>
+              <span>${scoreData.structure}</span>
+            </div>
+            <div class="score-progress">
+              <div class="score-fill" style="width: 0%" data-score="structure"></div>
+            </div>
+          </div>
+          <div class="score-bar">
+            <div class="score-label">
+              <span>Hypothesis</span>
+              <span>${scoreData.hypothesis}</span>
+            </div>
+            <div class="score-progress">
+              <div class="score-fill" style="width: 0%" data-score="hypothesis"></div>
+            </div>
+          </div>
+          <div class="score-bar">
+            <div class="score-label">
+              <span>Communication</span>
+              <span>${scoreData.communication}</span>
+            </div>
+            <div class="score-progress">
+              <div class="score-fill" style="width: 0%" data-score="communication"></div>
+            </div>
+          </div>
+        `;
+        bubble.appendChild(feedbackSection);
+        
+        // Animate score bars
+        setTimeout(() => {
+          feedbackSection.querySelectorAll('.score-fill').forEach(bar => {
+            const score = scoreData[bar.dataset.score];
+            bar.style.width = `${score}%`;
+          });
+        }, 100);
+      }
+      
+      // Save turn data
+      sessionData.turns.push({
+        turnNumber: currentTurn,
+        userMessage: userMessage,
+        aiMessage: aiResponse,
+        scores: scoreData
+      });
+      
+      // Add AI message
+      addMessage('interviewer', aiResponse);
+      conversationHistory.push({
+        role: 'assistant',
+        content: aiResponse
+      });
+      
+      // Clear input
+      userInput.value = '';
+      
+      // Check if interview is complete
+      if (currentTurn >= 4) {
+        // Show "View debrief" button
+        setTimeout(() => {
+          const chatContainer = document.getElementById('chatContainer');
+          const debriefButton = document.createElement('div');
+          debriefButton.style.textAlign = 'center';
+          debriefButton.style.marginTop = '24px';
+          debriefButton.innerHTML = `<button class="btn btn-primary" onclick="viewDebrief()">View debrief</button>`;
+          chatContainer.appendChild(debriefButton);
+          
+          // Save session data
+          sessionStorage.setItem('interviewSession', JSON.stringify(sessionData));
+        }, 1000);
+      } else {
+        // Enable input for next turn
+        userInput.disabled = false;
+        document.getElementById('sendBtn').disabled = false;
+        userInput.focus();
+        currentTurn++;
+        updateProgress();
+      }
+    }
+    
+    // View debrief function
+    window.viewDebrief = function() {
+      window.location.href = './debrief.html';
+    };
+    
+    // Event listeners
+    document.getElementById('sendBtn').addEventListener('click', handleUserMessage);
+    
+    document.getElementById('userInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleUserMessage();
+      }
+    });
+    
+    // Initialize the page
+    initializePage();
+  </script>
+</body>
+</html>
